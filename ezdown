@@ -14,27 +14,27 @@ set -o pipefail
 #set -o xtrace
 
 # default settings, can be overridden by cmd line options, see usage
-DOCKER_VER=28.0.4
-KUBEASZ_VER=3.6.8
+DOCKER_VER=28.5.2
+KUBEASZ_VER=3.7.1
 KUBEASZ_IMAGE="docker.dev.niuchart.com:8082/public/easzlab/kubeasz:${KUBEASZ_VER}-fork2"
-K8S_BIN_VER=v1.34.1
+K8S_BIN_VER=v1.36.6
 # https://github.com/easzlab/dockerfile-kubeasz-ext-bin
-EXT_BIN_VER=1.13.0
+EXT_BIN_VER=1.14.4
 # https://github.com/easzlab/dockerfile-kubeasz-sys-pkg
-SYS_PKG_VER=1.0.4
-HARBOR_VER=v2.12.4
-REGISTRY_MIRROR=CN
+SYS_PKG_VER=1.1.1
+HARBOR_VER=v2.14.6
+REGISTRY_MIRROR=docker.1ms.run
 
 # images downloaded by default(with 'ezdown -D')
 # https://github.com/projectcalico/calico
-calicoVer=v3.28.4
+calicoVer=v3.32.4
 # https://github.com/coredns/coredns
-corednsVer=1.12.4
+corednsVer=1.14.7
 # https://kubernetes.io/docs/tasks/administer-cluster/nodelocaldns/
-dnsNodeCacheVer=1.26.4
+dnsNodeCacheVer=1.26.8
 # https://github.com/kubernetes-sigs/metrics-server
-metricsVer=v0.8.0
-pauseVer=3.10
+metricsVer=v0.9.1
+pauseVer=3.10.2
 # https://github.com/rook/rook
 rookCephVer=release-1.18
 
@@ -43,33 +43,34 @@ rookCephVer=release-1.18
 # https://docs.cilium.io/en/stable/installation/k8s-install-helm/
 ciliumVer=1.17.4
 # https://github.com/flannel-io/flannel
-flannelVer=v0.27.3
+flannelVer=v0.28.10
 # https://github.com/cloudnativelabs/kube-router
 kubeRouterVer=v1.5.4
 # https://github.com/kubeovn/kube-ovn
 kubeOvnVer=v1.11.5
-# https://github.com/kubernetes/dashboard
-dashboardVer=7.14.0
+# https://github.com/kubernetes-sigs/headlamp 
+headlampVer=0.43.0
 # https://github.com/rancher/local-path-provisioner
 localpathProvisionerVer=v0.0.31
 # https://github.com/kubernetes-sigs/nfs-subdir-external-provisioner
 nfsProvisionerVer=v4.0.2
 #https://github.com/prometheus-community/helm-charts/tree/main/charts/kube-prometheus-stack
-promChartVer=75.7.0
+promChartVer=88.1.5
 #https://kubeblocks.io/docs/release-1_0/user_docs/overview/introduction
 kubeblocksVer=1.0.1
-#https://min.io/docs/minio/kubernetes/upstream/operations/install-deploy-manage/deploy-operator-helm.html
-minioOperatorVer=7.1.1
 # https://openebs.io/docs/quickstart-guide/installation
-openebsVer=4.3.2
+openebsVer=4.5.1
 # https://kubernetes.github.io/ingress-nginx/deploy/
 ingressNginxVer=4.13.0
+# https://higress.ai/docs/latest/user/quickstart/
+higressVer=2.2.3
+# https://github.com/kubernetes/node-problem-detector
+nodeProblemDetectorVer=v1.35.3
 
 function usage() {
   echo -e "\033[33mUsage:\033[0m ezdown [options] [args]"
   cat <<EOF
   option:
-    -C         stop&clean all local containers
     -D         download default binaries/images into "$BASE"
     -P <OS>    download system packages of the OS (ubuntu_22,debian_11,...)
     -R         download Registry(harbor) offline installer
@@ -78,7 +79,7 @@ function usage() {
     -d <ver>   set docker-ce version, default "$DOCKER_VER"
     -e <ver>   set kubeasz-ext-bin version, default "$EXT_BIN_VER"
     -k <ver>   set kubeasz-k8s-bin version, default "$K8S_BIN_VER"
-    -m <str>   set docker registry mirrors, default "CN"(used in Mainland,China)
+    -m <str>   set docker registry mirrors, default "docker.1ms.run"
     -z <ver>   set kubeasz version, default "$KUBEASZ_VER"
 EOF
 }
@@ -89,19 +90,15 @@ function usage-down-sys-pkg(){
 available OSes:
     almalinux_8       to download package of AlmaLinux 8
     almalinux_9       to download package of AlmaLinux 9
-    centos_7          to download package of CentOS 7
-    debian_10         to download package of Debian 10
-    debian_11         to download package of Debian 11
-    fedora_34         to download package of Fedora 34
-    fedora_35         to download package of Fedora 35
+    debian_12         to download package of Debian 12
+    debian_13         to download package of Debian 13
     fedora_36         to download package of Fedora 36
     fedora_37         to download package of Fedora 37
+    openeuler_22      to download package of openeuler 22.03-lts
+    openeuler_24      to download package of openeuler 24.03-lts
     opensuse_leap_15  to download package of openSUSE Leap 15
     rocky_8           to download package of Rocky Linux 8
     rocky_9           to download package of Rocky Linux 9
-    ubuntu_16         to download package of Ubuntu 16.04
-    ubuntu_18         to download package of Ubuntu 18.04
-    ubuntu_20         to download package of Ubuntu 20.04
     ubuntu_22         to download package of Ubuntu 22.04
     ubuntu_24         to download package of Ubuntu 24.04
 examples:
@@ -113,9 +110,11 @@ function usage-down-ext-img(){
   echo -e "\033[33mUsage:\033[0m ezdown -X <opt>"
   cat <<EOF
 available options:
+    argocd                   to download images of argocd
     cilium                   to download images of cilium
-    dashboard                to download images of dashboard
     flannel                  to download images of flannel
+    headlamp                 to download images of headlamp
+    higress                  to download images of higress
     ingress-nginx            to download images of ingress-nginx
     kube-ovn                 to download images of kube-ovn
     kube-router              to download images of kube-router
@@ -126,11 +125,12 @@ available options:
     kb-addon-mongodb         to download images of kb-addon-mongodb
     kb-addon-elasticsearch   to download images of kb-addon-elasticsearch
     kb-addon-clickhouse      to download images of kb-addon-clickhouse
+    kb-addon-minio           to download images of kb-addon-minio
     local-path-provisioner   to download images of local-path-provisioner
-    minio                    to download images of minio
     nacos                    to download images of nacos
     network-check            to download images of network-check
     nfs-provisioner          to download images of nfs-provisioner
+    node-problem-detector    to download images of node-problem-detector
     openebs                  to download images of openebs
     prometheus               to download images of prometheus
     rocketmq                 to download images of rocketmq
@@ -161,7 +161,7 @@ function logger() {
 }
 
 function download_docker() {
-  if [[ "$REGISTRY_MIRROR" == CN ]];then
+  if [ -n "$REGISTRY_MIRROR" ];then
     # DOCKER_URL="https://mirrors.tuna.tsinghua.edu.cn/docker-ce/linux/static/stable/${ARCH}/docker-${DOCKER_VER}.tgz"
     DOCKER_URL="https://mirrors.aliyun.com/docker-ce/linux/static/stable/${ARCH}/docker-${DOCKER_VER}.tgz"
   else
@@ -173,7 +173,7 @@ function download_docker() {
   else
     logger info "downloading docker binaries, arch:$ARCH, version:$DOCKER_VER"
     if [[ -e /usr/bin/wget ]];then
-      wget -c --user-agent="Mozilla" --no-check-certificate "$DOCKER_URL" || { logger error "downloading docker failed"; exit 1; }
+      wget -c --no-check-certificate "$DOCKER_URL" || { logger error "downloading docker failed"; exit 1; }
     else
       curl -k -C- -O --retry 3 "$DOCKER_URL" || { logger error "downloading docker failed"; exit 1; }
     fi
@@ -181,11 +181,11 @@ function download_docker() {
   fi
 
   tar zxf "$BASE/down/docker-$DOCKER_VER.tgz" -C "$BASE/down" && \
-  mkdir -p "$BASE/bin/docker-bin" && \
+  mkdir -p "$BASE/bin/docker-bin" /opt/kube/bin/docker-bin && \
   cp -f "$BASE"/down/docker/* "$BASE/bin/docker-bin" && \
-  mv -f "$BASE"/down/docker/* /opt/kube/bin && \
+  mv -f "$BASE"/down/docker/* /opt/kube/bin/docker-bin && \
   rm -rf "$BASE"/down/docker && \
-  ln -sf /opt/kube/bin/docker /bin/docker
+  ln -sf /opt/kube/bin/docker-bin/docker /bin/docker
 }
 
 function install_docker() {
@@ -196,10 +196,10 @@ function install_docker() {
   cat > /etc/systemd/system/docker.service << EOF
 [Unit]
 Description=Docker Application Container Engine
-Documentation=http://docs.docker.io
 [Service]
-Environment="PATH=/opt/kube/bin:/bin:/sbin:/usr/bin:/usr/sbin"
-ExecStart=/opt/kube/bin/dockerd
+Environment="PATH=/opt/kube/bin/docker-bin:/bin:/sbin:/usr/bin:/usr/sbin"
+ExecStartPre=/bin/sh -c 'groupadd docker > /dev/null 2>&1 || echo ""'
+ExecStart=/opt/kube/bin/docker-bin/dockerd
 ExecStartPost=/sbin/iptables -I FORWARD -s 0.0.0.0/0 -j ACCEPT
 ExecReload=/bin/kill -s HUP \$MAINPID
 Restart=on-failure
@@ -219,8 +219,8 @@ EOF
   CGROUP_DRIVER="cgroupfs"
   ((DOCKER_VER_MAIN>=20)) && CGROUP_DRIVER="systemd"
   logger debug "generate docker config: /etc/docker/daemon.json"
-  if [[ "$REGISTRY_MIRROR" == CN ]];then
-    logger debug "prepare register mirror for $REGISTRY_MIRROR"
+  if [ -n "$REGISTRY_MIRROR" ];then
+    logger debug "prepare register mirror"
     cat > /etc/docker/daemon.json << EOF
 {
   "exec-opts": ["native.cgroupdriver=$CGROUP_DRIVER"],
@@ -232,7 +232,7 @@ EOF
     "https://hub.rat.dev",
     "https://docker.amingg.com"
   ],
-  "insecure-registries": ["http://easzlab.io.local:5000"],
+  "insecure-registries": ["easzlab.io.local:5000"],
   "max-concurrent-downloads": 10,
   "log-driver": "json-file",
   "log-level": "warn",
@@ -248,7 +248,7 @@ EOF
     cat > /etc/docker/daemon.json << EOF
 {
   "exec-opts": ["native.cgroupdriver=$CGROUP_DRIVER"],
-  "insecure-registries": ["http://easzlab.io.local:5000"],
+  "insecure-registries": ["easzlab.io.local:5000"],
   "max-concurrent-downloads": 10,
   "log-driver": "json-file",
   "log-level": "warn",
@@ -359,6 +359,15 @@ function get_extra_images() {
   logger info "download images for $1, then upload to the local registry"
 
   case "$1" in
+    argocd)
+      IMAGES=(\
+          "quay.io/argoproj/argocd:v3.2.5" \
+          "ghcr.io/dexidp/dex:v2.44.0" \
+          "ecr-public.aws.com/docker/library/redis:8.2.2-alpine" \
+        )
+      down_and_save_images argocd
+      ;;
+
     cilium)
       IMAGES=(\
           "cilium/cilium:v$ciliumVer" \
@@ -372,10 +381,27 @@ function get_extra_images() {
 
     flannel)
       IMAGES=(\
-          "ghcr.io/flannel-io/flannel:v0.27.3" \
-          "ghcr.io/flannel-io/flannel-cni-plugin:v1.7.1-flannel1" \
+          "ghcr.io/flannel-io/flannel:v0.28.9" \
+          "ghcr.io/flannel-io/flannel-cni-plugin:v1.9.1-flannel3" \
         )
       down_and_save_images flannel
+      ;;
+
+    headlamp)
+      IMAGES=(\
+          "ghcr.io/headlamp-k8s/headlamp:v${headlampVer}" \
+        )
+      down_and_save_images
+      ;;
+
+    higress)
+      IMAGES=(\
+          "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/console:${higressVer}" \
+          "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/higress:${higressVer}" \
+          "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/gateway:${higressVer}" \
+          "higress-registry.cn-hangzhou.cr.aliyuncs.com/higress/pilot:${higressVer}" \
+        )
+      down_and_save_images higress
       ;;
 
     ingress-nginx)
@@ -386,22 +412,12 @@ function get_extra_images() {
       down_and_save_images
       ;;
 
-    dashboard)
-      IMAGES=(\
-          "kubernetesui/dashboard-api:1.14.0" \
-          "kubernetesui/dashboard-auth:1.4.0" \
-          "kubernetesui/dashboard-metrics-scraper:1.2.2" \
-          "kubernetesui/dashboard-web:1.7.0" \
-          "kong:3.9" \
-        )
-      down_and_save_images kubernetesui
-      ;;
-
     kubeblocks)
       IMAGES=(\
           "easzlab/snapshot-controller:v8.3.0" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/kubeblocks-charts:${kubeblocksVer}" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/kubeblocks:${kubeblocksVer}" \
+          "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/kubeblocks-tools:1.0.0" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/kubeblocks-tools:${kubeblocksVer}" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/kubeblocks-dataprotection:${kubeblocksVer}" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/datasafed:0.2.1" \
@@ -427,7 +443,8 @@ function get_extra_images() {
     kb-addon-pg)
       IMAGES=(\
           "apecloud/spilo:16.4.0" \
-          "apecloud/dbctl:0.1.7" \
+	  "apecloud/spilo-init:0.1" \
+          "apecloud/dbctl:0.2.0" \
           "apecloud/pgbouncer:1.19.0" \
           "apecloud/postgres-exporter:v0.15.0" \
         )
@@ -436,9 +453,11 @@ function get_extra_images() {
 
     kb-addon-redis)
       IMAGES=(\
-          "apecloud/dbctl:0.1.7" \
+          "apecloud/dbctl:0.1.8" \
           "apecloud/agamotto:0.1.2-beta.1" \
+          "apecloud/redis:8.2.1" \
           "apecloud/redis-stack-server:7.2.0-v14" \
+          "apecloud/redis-stack-server:7.2.0-v18" \
         )
       down_and_save_images apecloud
       ;;
@@ -453,8 +472,9 @@ function get_extra_images() {
 
     kb-addon-elasticsearch)
       IMAGES=(\
-          "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/elasticsearch-plugins:8.8.2" \
+          "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/elasticsearch-plugins:0.1.0" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/elasticsearch:8.8.2" \
+          "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/elasticsearch-agent:0.1.0" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/elasticsearch-exporter:v1.7.0" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/curl-jq:0.1.0" \
         )
@@ -465,6 +485,13 @@ function get_extra_images() {
       IMAGES=(\
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/busybox:1.36" \
           "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/clickhouse:24.8.3-debian-12-r1" \
+        )
+      down_and_save_images apecloud
+      ;;
+
+    kb-addon-minio)
+      IMAGES=(\
+          "apecloud-registry.cn-zhangjiakou.cr.aliyuncs.com/apecloud/minio:RELEASE.2024-06-29T01-20-47Z" \
         )
       down_and_save_images apecloud
       ;;
@@ -490,19 +517,9 @@ function get_extra_images() {
       down_and_save_images rancher
       ;;
 
-    minio)
-      IMAGES=(\
-          "quay.io/minio/operator:v${minioOperatorVer}" \
-          "quay.io/minio/operator-sidecar:v7.0.1" \
-          "quay.io/minio/minio:RELEASE.2025-04-08T15-41-24Z" \
-        )
-      down_and_save_images minio
-      ;;
-
     nacos)
       IMAGES=(\
           "nacos/nacos-server:v2.4.3" \
-          "nacos/nacos-peer-finder-plugin:1.1" \
         )
       down_and_save_images nacos
       ;;
@@ -522,16 +539,23 @@ function get_extra_images() {
       down_and_save_images
       ;;
 
+    node-problem-detector)
+      IMAGES=(\
+          "easzlab/node-problem-detector:$nodeProblemDetectorVer" \
+        )
+      down_and_save_images
+      ;;
+
     openebs)
       IMAGES=(\
           "bitnami/kubectl:1.25.15" \
-          "openebs/provisioner-localpv:4.3.0" \
-          "openebs/linux-utils:4.2.0" \
-          "openebs/lvm-driver:1.7.0" \
+          "openebs/provisioner-localpv:4.5.1" \
+          "openebs/linux-utils:4.5.0" \
+          "openebs/lvm-driver:1.9.1" \
           "easzlab/csi-node-driver-registrar:v2.13.0" \
-          "easzlab/csi-resizer:v1.11.2" \
+          "easzlab/csi-resizer:v2.0.0" \
           "easzlab/csi-snapshotter:v7.0.0" \
-          "easzlab/csi-provisioner:v5.2.0" \
+          "easzlab/csi-provisioner:v6.1.0" \
           "easzlab/snapshot-controller:v7.0.0" \
         )
       down_and_save_images openebs
@@ -549,18 +573,18 @@ function get_extra_images() {
 
     prometheus)
       IMAGES=(\
-          "easzlab/kube-state-metrics:v2.16.0" \
-          "easzlab/kube-webhook-certgen:v1.6.0" \
+          "easzlab/kube-state-metrics:v2.19.1" \
+          "easzlab/kube-webhook-certgen:1.8.5" \
         )
       down_and_save_images
       IMAGES=(\
-          "grafana/grafana:12.0.2" \
-          "quay.io/kiwigrid/k8s-sidecar:1.30.5" \
-          "quay.io/prometheus-operator/prometheus-config-reloader:v0.83.0" \
-          "quay.io/prometheus-operator/prometheus-operator:v0.83.0" \
-          "quay.io/prometheus/alertmanager:v0.28.1" \
-          "quay.io/prometheus/node-exporter:v1.9.1" \
-          "quay.io/prometheus/prometheus:v3.4.2" \
+          "grafana/grafana:13.1.2" \
+          "quay.io/kiwigrid/k8s-sidecar:2.10.1" \
+          "quay.io/prometheus-operator/prometheus-config-reloader:v0.93.0" \
+          "quay.io/prometheus-operator/prometheus-operator:v0.93.0" \
+          "quay.io/prometheus/alertmanager:v0.33.1" \
+          "quay.io/prometheus/node-exporter:v1.12.1-distroless" \
+          "quay.io/prometheus/prometheus:v3.13.2-distroless" \
         )
       down_and_save_images prometheus
       ;;
@@ -573,8 +597,21 @@ function get_extra_images() {
   esac
 }
 
-
+# 优先下载原始镜像；如果失败，尝试用加速地址下载
 function down_and_save_images(){
+  if [ "$#" -eq 1 ];then
+    down_and_save_images_orig $1 || down_and_save_images_with_mirror $1
+  else
+    down_and_save_images_orig || down_and_save_images_with_mirror
+  fi
+}
+
+# 参数扩展说明：
+# ${var%%pattern} - 从**右边**删除**最长匹配**的 pattern 后缀
+# ${var%pattern}  - 从**右边**删除**最短匹配**的 pattern 后缀
+# ${var##pattern} - 从**左边**删除**最长匹配**的 pattern 前缀
+# ${var#pattern}  - 从**左边**删除**最短匹配**的 pattern 前缀
+function down_and_save_images_orig(){
   NS="easzlab"
   [ "$#" -eq 1 ] && NS="$1"
   for item in "${IMAGES[@]}"; do
@@ -593,6 +630,76 @@ function down_and_save_images(){
     docker push "easzlab.io.local:5000/${NS}/${image_part}" || \
     { logger error "push easzlab.io.local:5000/${NS}/${image_part} failed!"; return 1; }
   done
+}
+
+# 尝试使用加速地址下载，比如：alpine:latest 替换成 $REGISTRY_MIRROR/library/alpine:latest 下载
+function down_and_save_images_with_mirror(){
+  [[ "$REGISTRY_MIRROR" == "" ]] && { logger error "no registry mirror set"; return 1; }
+  NS="easzlab"
+  [ "$#" -eq 1 ] && NS="$1"
+  for item in "${IMAGES[@]}"; do
+    image_part="${item##*/}"
+    image_name="${image_part%:*}"
+    image_tag="${image_part##*:}"
+    image_file="$imageDir/${image_name}_${image_tag}.tar"
+
+    item=$(normalize_image "$item")
+    registry="${item%%/*}"
+    repository="${item#*/}"
+
+    [[ "$registry" == "docker.io" ]] && item="${REGISTRY_MIRROR}/${repository}"
+
+    if [[ ! -f "$image_file" ]];then
+      docker pull "$item" && \
+      docker save -o "$image_file" "$item" || \
+      { logger error "download $item failed!"; return 1; }
+    else
+      docker load -i "$image_file"
+    fi
+    docker tag "$item" "easzlab.io.local:5000/${NS}/${image_part}"
+    docker push "easzlab.io.local:5000/${NS}/${image_part}" || \
+    { logger error "push easzlab.io.local:5000/${NS}/${image_part} failed!"; return 1; }
+  done
+}
+
+# 将镜像名称转换为标准格式: ${registry}/${repository}:${tag}
+# 标准格式规则：
+# 1. 如果没有 registry，默认使用 docker.io
+# 2. 如果没有 tag，默认使用 latest
+# 3. 如果 repository 不包含 /，且 registry 是 docker.io，则添加 library/ 前缀
+function normalize_image() {
+    local image="$1"
+    local registry=""
+    local repository=""
+    local tag=""
+
+    # 提取 tag（如果存在）
+    if [[ "$image" == *":"* ]]; then
+        tag="${image##*:}"
+        image="${image%:*}"
+    else
+        tag="latest"
+    fi
+
+    # 提取 registry 和 repository
+    # 判断是否包含 registry（包含域名特征：包含点号或端口号）
+    if [[ "$image" == *"."* ]] || [[ "$image" == *":"* ]]; then
+        # 包含 registry
+        registry="${image%%/*}"
+        repository="${image#*/}"
+    else
+        # 不包含 registry，使用默认的 docker.io
+        registry="docker.io"
+        repository="$image"
+    fi
+
+    # 如果 repository 不包含 /，且 registry 是 docker.io，则添加 library/ 前缀
+    if [[ "$registry" == "docker.io" ]] && [[ "$repository" != *"/"* ]]; then
+        repository="library/$repository"
+    fi
+
+    # 输出标准格式
+    echo "${registry}/${repository}:${tag}"
 }
 
 
@@ -643,7 +750,8 @@ function start_kubeasz_docker() {
   if [[ ! -f "$imageDir/kubeasz_$KUBEASZ_VER.tar" ]];then
     logger info "downloading kubeasz: $KUBEASZ_VER"
     docker pull "$KUBEASZ_IMAGE" && \
-    docker save -o "$imageDir/kubeasz_$KUBEASZ_VER.tar" "$KUBEASZ_IMAGE"
+    docker save -o "$imageDir/kubeasz_$KUBEASZ_VER.tar" "$KUBEASZ_IMAGE" ||
+    { logger error "$KUBEASZ_IMAGE download failed "; exit 1; }
   else
     docker load -i "$imageDir/kubeasz_$KUBEASZ_VER.tar"
   fi
@@ -675,11 +783,6 @@ function start_kubeasz_docker() {
       "$KUBEASZ_IMAGE"
 }
 
-function clean_container() {
- logger info "clean all running containers"
- docker ps -a|awk 'NR>1{print $1}'|xargs docker rm -f
-}
-
 
 ### Main Lines ##################################################
 function main() {
@@ -700,14 +803,11 @@ function main() {
   ACTION=""
   while getopts "CDP:RSX:d:e:k:m:z:" OPTION; do
       case "$OPTION" in
-        C)
-          ACTION="clean_container"
-          ;;
         D)
           ACTION="download_all"
           ;;
         P)
-          [[ $OPTARG =~ (ubuntu_[0-9]+|centos_[0-9]+|debian_[0-9]+|fedora_[0-9]+|almalinux_[0-9]+|opensuse_leap_[0-9]+|rocky_[0-9]+) ]] || \
+          [[ $OPTARG =~ (almalinux_[0-9]+|debian_[0-9]+|fedora_[0-9]+|openeuler_[0-9]+|opensuse_leap_[0-9]+|rocky_[0-9]+|ubuntu_[0-9]+) ]] || \
           { usage-down-sys-pkg; exit 1; }
           SYS_PKG_VER="${SYS_PKG_VER}_$OPTARG"
           ACTION="get_sys_pkg $OPTARG"

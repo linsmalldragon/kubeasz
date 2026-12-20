@@ -1,4 +1,4 @@
-FROM easzlab/kubeasz:3.6.8
+FROM easzlab/kubeasz:3.7.1
 
 # Copy local files (likely containing custom configs) to /etc/kubeasz
 COPY . /etc/kubeasz
