@@ -23,7 +23,8 @@ EXT_BIN_VER=1.14.4
 # https://github.com/easzlab/dockerfile-kubeasz-sys-pkg
 SYS_PKG_VER=1.1.1
 HARBOR_VER=v2.14.6
-REGISTRY_MIRROR=docker.1ms.run
+# 本环境 docker.io 官方源与 Cloudflare 前置加速站均不可达(IPv4/IPv6 皆空闲)，用 Harbor library 代理(docker.io 上游)
+REGISTRY_MIRROR=docker.dev.niuchart.com:8082/library
 
 # images downloaded by default(with 'ezdown -D')
 # https://github.com/projectcalico/calico
@@ -597,12 +598,12 @@ function get_extra_images() {
   esac
 }
 
-# 优先下载原始镜像；如果失败，尝试用加速地址下载
+# 优先用加速地址下载；失败才回退原始镜像(docker.io mirror 协议/官方源)
 function down_and_save_images(){
   if [ "$#" -eq 1 ];then
-    down_and_save_images_orig $1 || down_and_save_images_with_mirror $1
+    down_and_save_images_with_mirror $1 || down_and_save_images_orig $1
   else
-    down_and_save_images_orig || down_and_save_images_with_mirror
+    down_and_save_images_with_mirror || down_and_save_images_orig
   fi
 }
 
