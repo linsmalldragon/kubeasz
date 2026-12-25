@@ -22,7 +22,7 @@
                 node_name=$({{ bin_dir }}/calicoctl get node -owide|grep " $ip/"|cut -d" " -f1) && \
                 {{ base_dir }}/bin/kubectl label node "$node_name" route-reflector=true --overwrite;
              done'
-      connection: local
+      # connection: local 2026-12-25 注释掉：容器内无 /opt/kube/bin/calicoctl，本任务须在节点上跑
 
     - name: 配置 calico bgp yaml文件
       template: src={{ item }}.j2 dest=/etc/calico/{{ item }}
